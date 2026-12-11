@@ -171,7 +171,11 @@ async function shrink(file, areaName, capturedAt = new Date()) {
 function drawReportStamp(ctx, logo, areaName, date) {
  const company = 'Tru by Hilton Lao Cai';
  const pad = n => String(n).padStart(2,'0');
- const time = date === null ? "Ảnh chèn từ thư viện" : pad(date.getHours())+':'+pad(date.getMinutes())+'  '+pad(date.getDate())+'/'+pad(date.getMonth()+1)+'/'+date.getFullYear();
+ const gallery = date === null;
+ const time = gallery ? 'Ảnh chèn từ thư viện' : pad(date.getHours())+':'+pad(date.getMinutes());
+ const day = gallery ? '' : date.getDate()+' tháng '+(date.getMonth()+1);
+ const year = gallery ? '' : String(date.getFullYear());
+ const stampHeight = gallery ? 80 : 108;
  const {width,height} = ctx.canvas;
  ctx.save();
  // Work in scaled units so the stamp has the same proportions on portrait and landscape photos.
@@ -179,19 +183,31 @@ function drawReportStamp(ctx, logo, areaName, date) {
  const companyWidth = ctx.measureText(company).width;
  ctx.font = '20px Arial';
  const areaWidth = ctx.measureText(areaName).width;
+ if (!gallery) ctx.font='bold 36px sans-serif';
  const timeWidth = ctx.measureText(time).width;
- const box = 48 + Math.max(companyWidth,areaWidth,timeWidth);
+ ctx.font='16px Arial';
+ const dateWidth=Math.max(ctx.measureText(day).width,ctx.measureText(year).width);
+ const rowWidth=gallery ? timeWidth : timeWidth+16+dateWidth;
+ const box = 48 + Math.max(companyWidth,areaWidth,rowWidth);
  const right = box-9;
- const scale = Math.min(width*.35/(box+8),height*.24/86);
- ctx.translate(width-(box+5)*scale,height-85*scale);
+ const scale = Math.min(width*.35/(box+8),height*.24/(stampHeight+6));
+ ctx.translate(width-(box+5)*scale,height-(stampHeight+5)*scale);
  ctx.scale(scale,scale);
- ctx.fillStyle='#000000';
- ctx.beginPath();
- if(ctx.roundRect) ctx.roundRect(0,0,box,80,6); else ctx.rect(0,0,box,80);
- ctx.fill();
- ctx.strokeStyle='#FFD400';
- ctx.lineWidth=1.5;
- ctx.stroke();
+ if (gallery) {
+  ctx.fillStyle='#000000';
+  ctx.beginPath();
+  if(ctx.roundRect) ctx.roundRect(0,0,box,80,6); else ctx.rect(0,0,box,80);
+  ctx.fill();
+  ctx.strokeStyle='#FFD400';
+  ctx.lineWidth=1.5;
+  ctx.stroke();
+ } else {
+  ctx.fillStyle='#383838';
+  ctx.fillRect(0,0,box,stampHeight);
+  ctx.fillStyle='#D9A500';
+  ctx.fillRect(0,0,box,4);
+  ctx.fillRect(0,stampHeight-4,box,4);
+ }
  if (logo) ctx.drawImage(logo,right-companyWidth-31,5,24,24*logo.naturalHeight/logo.naturalWidth);
  ctx.fillStyle='white';
  ctx.shadowColor='rgba(0,0,0,.6)';ctx.shadowBlur=scale;
@@ -201,8 +217,24 @@ function drawReportStamp(ctx, logo, areaName, date) {
  ctx.arc(0,-4,8,Math.PI,2*Math.PI);ctx.bezierCurveTo(8,0,3,5,0,9);
  ctx.closePath();ctx.moveTo(3,-4);ctx.arc(0,-4,3,0,2*Math.PI);
  ctx.fill('evenodd');ctx.restore();
- ctx.font='20px Arial';ctx.fillText(areaName,right,50);ctx.fillText(time,right,73);
- ctx.translate(right-timeWidth-17,66);
+ ctx.font='20px Arial';ctx.fillText(areaName,right,50);let clockX = right-timeWidth-17;
+ if (gallery) {
+  ctx.fillText(time,right,73);
+ } else {
+  const dateX=right-dateWidth;
+  const timeRight=dateX-16;
+  ctx.font='bold 36px sans-serif';
+  ctx.fillText(time,timeRight,93);
+  ctx.fillStyle='#D9A500';
+  ctx.fillRect(dateX-9,62,2,34);
+  ctx.fillStyle='white';
+  ctx.textAlign='left';
+  ctx.font='16px Arial';
+  ctx.fillText(day,dateX,75);
+  ctx.fillText(year,dateX,95);
+  clockX=timeRight-timeWidth-17;
+ }
+ ctx.translate(clockX,gallery ? 66 : 80);
  ctx.strokeStyle='white';ctx.lineWidth=1.4;ctx.lineCap='round';
  if(date === null){
   ctx.strokeRect(-10,-5,16,12);
