@@ -3,7 +3,7 @@
   const dialog = byId('changesDialog');
   const registration = navigator.serviceWorker?.register('./sw.js').catch(() => null);
   const bridge = {
-    getInstalledVersion: () => '1.3 PWA',
+    getInstalledVersion: () => '1.4 PWA',
     async checkUpdate(id) {
       try {
         const reg = await registration;
@@ -21,7 +21,7 @@
     openUpdate: () => dialog.close()
   };
   const version = bridge.getInstalledVersion();
-  const currentNotes = 'Tem ảnh nền xám đậm, góc vuông và hai dải vàng. Ảnh chụp hiển thị giờ và ngày, ảnh thư viện hiển thị nguồn ảnh.';
+  const currentNotes = 'Tải báo cáo Excel đúng định dạng .xlsx.';
   const title = byId('changesTitle');
   const body = byId('changesList');
   const actions = byId('versionActions');

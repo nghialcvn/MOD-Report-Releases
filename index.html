@@ -390,7 +390,7 @@ const data=composePhotos(imgs);idx++;const name='mod_photo_'+idx+'.jpg';zip.file
  if(!calc){calc=node(wb,S,'calcPr');wb.documentElement.append(calc)}
  calc.setAttribute('calcMode','auto');calc.setAttribute('fullCalcOnLoad','1');calc.setAttribute('forceFullCalc','1');
  zip.file('xl/workbook.xml',xml(wb));
- zip.file('xl/drawings/drawing1.xml',xml(drawing));zip.file('xl/drawings/_rels/drawing1.xml.rels',xml(rel));const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:4}});const filename='MOD-'+(state.date?state.date.split('-').reverse().join('.'):'report')+'.xlsx';if(window.MODAndroid&&typeof window.MODAndroid.saveExcel==='function'){
+ zip.file('xl/drawings/drawing1.xml',xml(drawing));zip.file('xl/drawings/_rels/drawing1.xml.rels',xml(rel));const blob=await zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',compression:'DEFLATE',compressionOptions:{level:4}});const filename='MOD-'+(state.date?state.date.split('-').reverse().join('.'):'report')+'.xlsx';if(window.MODAndroid&&typeof window.MODAndroid.saveExcel==='function'){
  const base64=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=()=>reject(Error('Không đọc được Excel xuất'));reader.readAsDataURL(blob)});
  const saved=window.MODAndroid.saveExcel(filename,base64);
  if(saved!==true)throw Error('Android không xác nhận lưu file. Hãy kiểm tra bộ nhớ và thử lại.');
