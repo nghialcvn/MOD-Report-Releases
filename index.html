@@ -185,10 +185,13 @@ function drawReportStamp(ctx, logo, areaName, date) {
  const scale = Math.min(width*.35/(box+8),height*.24/86);
  ctx.translate(width-(box+5)*scale,height-85*scale);
  ctx.scale(scale,scale);
- ctx.fillStyle='rgba(0,0,0,0.32)';
+ ctx.fillStyle='#000000';
  ctx.beginPath();
  if(ctx.roundRect) ctx.roundRect(0,0,box,80,6); else ctx.rect(0,0,box,80);
  ctx.fill();
+ ctx.strokeStyle='#FFD400';
+ ctx.lineWidth=1.5;
+ ctx.stroke();
  if (logo) ctx.drawImage(logo,right-companyWidth-31,5,24,24*logo.naturalHeight/logo.naturalWidth);
  ctx.fillStyle='white';
  ctx.shadowColor='rgba(0,0,0,.6)';ctx.shadowBlur=scale;
