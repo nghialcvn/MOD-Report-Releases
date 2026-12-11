@@ -79,7 +79,7 @@ html[data-theme="dark"] button:not(.primary):not(.version-link):not(.theme-switc
 #installSheet ol{padding-left:26px;line-height:2}
 #installSheet button{width:100%}
 </style></head><body><header><div class="brand-layout"><img class="brand-logo" src="tru-logo.png" alt="Tru by Hilton"><div class="brand-text"><div class="brand-row"><div class="hotel-brand">TRU BY HILTON</div><button type="button" class="theme-switch" id="themeSwitch" aria-label="Chuyển giao diện sáng tối">🌙 Tối</button></div><div class="hotel-place">LAO CAI CITY RIVERSIDE</div><h1>Manager On Duty</h1><div class="subtitle">Báo cáo kiểm tra ca trực</div></div></div></header><aside id="installHint" hidden><img src="mod-logo.png" alt=""><strong>Thêm MOD Report vào Màn hình chính</strong><button id="installHow" type="button">Xem cách thêm</button><button id="installMute" type="button" class="mute">Đừng nhắc lại</button></aside>
-<dialog id="installSheet" aria-labelledby="installTitle"><h2 id="installTitle">Thêm vào Màn hình chính</h2><ol><li>Bấm <strong>Chia sẻ</strong> trong Safari.</li><li>Chọn <strong>Thêm vào Màn hình chính</strong>.</li><li>Bấm <strong>Thêm</strong>.</li></ol><button id="installDone" type="button">Đã hiểu</button></dialog><dialog id="photoViewer" aria-labelledby="photoCaption"><img alt=""><footer><span id="photoCaption"></span><button id="closePhoto" type="button">Đóng</button></footer></dialog><dialog id="changesDialog" aria-labelledby="changesTitle"><h2 id="changesTitle">Có gì mới?</h2><div id="changesList"></div><div id="versionActions"></div></dialog><main><div id="pageInfo"><div class="page-indicator">Trang 1/2</div><section><h2>Thông tin ca trực</h2><div class="grid"><div class="full"><label>Ngày báo cáo</label><input type="date" id="date"></div><div><label>Người báo cáo</label><select id="reported" aria-label="Người báo cáo"><option value="">Chọn người báo cáo</option></select></div><div><label>Bộ phận</label><input id="department" aria-label="Bộ phận" readonly></div><div class="full"><h2 style="margin:4px 0 0;font-size:1.35rem">1. Hotel Performance</h2></div><div><label>Phòng đang sử dụng <span class="required-star" aria-label="bắt buộc">*</span></label><input id="occupied" type="number" min="0"></div><div><label>Phòng OOO <span class="required-star" aria-label="bắt buộc">*</span></label><input id="ooo" type="number" min="0"></div><div><label>Khách đến / Arrivals <span class="required-star" aria-label="bắt buộc">*</span></label><input id="arrivals" type="number" min="0"></div><div><label>Khách đi / Departures <span class="required-star" aria-label="bắt buộc">*</span></label><input id="departures" type="number" min="0"></div></div></section><section class="optional-section"><h2>2. VIPs Movement</h2><div class="grid"><div><label>Room no.</label><input id="vipRoom"></div><div><label class="nowrap-label">Movement (in/out)</label><input id="vipMovement"></div><div><label>VIP's Name</label><input id="vipName"></div><div><label>VIP Reason</label><input id="vipReason"></div><div class="full"><label>Engagement (Yes/No)</label><input id="vipEngagement"></div></div></section><section class="optional-section"><h2>3. Guest Experience</h2><div class="grid"><div><label>Room no.</label><input id="guestRoom"></div><div><label>Guest Name</label><input id="guestName"></div><div class="full"><label>Guest Issue</label><input id="guestIssue"></div><div class="full"><label>Follow-up Action</label><input id="guestFollowup"></div><div class="full"><label>Result</label><input id="guestResult"></div></div></section></div><div id="startDock"><button type="button" id="startInspection" class="primary page-start">Bắt đầu kiểm tra →</button><div class="version-bar"><button type="button" class="version-link" id="versionInfoLink">Version: 1.9</button></div></div><div id="pageInspection" hidden><div class="page-indicator">Trang 2/2 <button type="button" id="backInfo" class="back-link">← Thông tin ca trực</button></div><section><h2>Kiểm tra khu vực <span id="count" class="muted"></span></h2><p class="muted">Mỗi ảnh được tự động gán vào đúng mục đang kiểm tra. Dữ liệu lưu trên thiết bị này, không gửi lên máy chủ. Xuất Excel không cần Internet hay Flask.</p></section><div id="areas"></div><div class="actions"><div class="action-row"><button id="export" class="primary" disabled><span class="progress-lock" aria-hidden="true">🔒</span> Đang thực hiện: 0/18 - 0%</button><button type="button" id="resetReport" class="reset-report">↻ Làm mới</button></div><div class="version-bar"><button type="button" class="version-link" id="versionLink" aria-haspopup="dialog">Version: 1.9</button></div></div></div><p id="status"></p></main><div id="resultScreen" role="dialog" aria-modal="true" aria-labelledby="resultTitle"><div id="resultCard"><div id="resultIcon"></div><div id="resultTitle"></div><p id="resultMessage"></p><button id="resultAction"></button></div></div><script src="version.js"></script><script src="jszip.min.js"></script><script src="template-data.js"></script><script>
+<dialog id="installSheet" aria-labelledby="installTitle"><h2 id="installTitle">Thêm vào Màn hình chính</h2><ol><li>Bấm <strong>Chia sẻ</strong> trong Safari.</li><li>Chọn <strong>Thêm vào Màn hình chính</strong>.</li><li>Bấm <strong>Thêm</strong>.</li></ol><button id="installDone" type="button">Đã hiểu</button></dialog><dialog id="staffDialog"><form id="staffForm"><h2>Sửa nhân viên</h2><label for="staffSlot">Chọn nhân viên</label><select id="staffSlot"></select><label for="staffName">Họ tên</label><input id="staffName" required><label for="staffDept">Bộ phận</label><input id="staffDept" required><p id="staffError" role="alert"></p><button type="button" id="cancelStaff">Hủy</button> <button type="submit">Lưu</button></form></dialog><dialog id="photoViewer" aria-labelledby="photoCaption"><img alt=""><footer><span id="photoCaption"></span><button id="closePhoto" type="button">Đóng</button></footer></dialog><dialog id="changesDialog" aria-labelledby="changesTitle"><h2 id="changesTitle">Có gì mới?</h2><div id="changesList"></div><div id="versionActions"></div></dialog><main><div id="pageInfo"><div class="page-indicator">Trang 1/2</div><section><h2>Thông tin ca trực</h2><div class="grid"><div class="full"><label>Ngày báo cáo</label><input type="date" id="date"></div><div><label>Người báo cáo</label><select id="reported" aria-label="Người báo cáo"><option value="">Chọn người báo cáo</option></select></div><div><label>Bộ phận</label><input id="department" aria-label="Bộ phận" readonly></div><div class="full"><button type="button" id="editReporter">Sửa nhân viên</button></div><div class="full"><h2 style="margin:4px 0 0;font-size:1.35rem">1. Hotel Performance</h2></div><div><label>Phòng đang sử dụng <span class="required-star" aria-label="bắt buộc">*</span></label><input id="occupied" type="number" min="0"></div><div><label>Phòng OOO <span class="required-star" aria-label="bắt buộc">*</span></label><input id="ooo" type="number" min="0"></div><div><label>Khách đến / Arrivals <span class="required-star" aria-label="bắt buộc">*</span></label><input id="arrivals" type="number" min="0"></div><div><label>Khách đi / Departures <span class="required-star" aria-label="bắt buộc">*</span></label><input id="departures" type="number" min="0"></div></div></section><section class="optional-section"><h2>2. VIPs Movement</h2><div class="grid"><div><label>Room no.</label><input id="vipRoom"></div><div><label class="nowrap-label">Movement (in/out)</label><input id="vipMovement"></div><div><label>VIP's Name</label><input id="vipName"></div><div><label>VIP Reason</label><input id="vipReason"></div><div class="full"><label>Engagement (Yes/No)</label><input id="vipEngagement"></div></div></section><section class="optional-section"><h2>3. Guest Experience</h2><div class="grid"><div><label>Room no.</label><input id="guestRoom"></div><div><label>Guest Name</label><input id="guestName"></div><div class="full"><label>Guest Issue</label><input id="guestIssue"></div><div class="full"><label>Follow-up Action</label><input id="guestFollowup"></div><div class="full"><label>Result</label><input id="guestResult"></div></div></section></div><div id="startDock"><button type="button" id="startInspection" class="primary page-start">Bắt đầu kiểm tra →</button><div class="version-bar"><button type="button" class="version-link" id="versionInfoLink">Version: 1.9</button></div></div><div id="pageInspection" hidden><div class="page-indicator">Trang 2/2 <button type="button" id="backInfo" class="back-link">← Thông tin ca trực</button></div><section><h2>Kiểm tra khu vực <span id="count" class="muted"></span></h2><p class="muted">Mỗi ảnh được tự động gán vào đúng mục đang kiểm tra. Dữ liệu lưu trên thiết bị này, không gửi lên máy chủ. Xuất Excel không cần Internet hay Flask.</p></section><div id="areas"></div><div class="actions"><div class="action-row"><button id="export" class="primary" disabled><span class="progress-lock" aria-hidden="true">🔒</span> Đang thực hiện: 0/18 - 0%</button><button type="button" id="resetReport" class="reset-report">↻ Làm mới</button></div><div class="version-bar"><button type="button" class="version-link" id="versionLink" aria-haspopup="dialog">Version: 1.9</button></div></div></div><p id="status"></p></main><div id="resultScreen" role="dialog" aria-modal="true" aria-labelledby="resultTitle"><div id="resultCard"><div id="resultIcon"></div><div id="resultTitle"></div><p id="resultMessage"></p><button id="resultAction"></button></div></div><script src="version.js"></script><script src="jszip.min.js"></script><script src="template-data.js"></script><script>
 const reporterDepartments = new Map([
   ['Hồ Thái Kim Oanh', 'GO'],
   ['Nguyễn Đức Nghĩa', 'FM'],
@@ -107,7 +107,7 @@ function migrateAreaCommentDefaults(report){
  return true;
 }
 const DB=new Promise((resolve,reject)=>{let q=indexedDB.open('mod-browser-v2',1);q.onupgradeneeded=()=>q.result.createObjectStore('data');q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)});
-async function storage(mode,value){const db=await DB;return new Promise((resolve,reject)=>{const tx=db.transaction('data',mode==='read'?'readonly':'readwrite');const req=mode==='read'?tx.objectStore('data').get('report'):tx.objectStore('data').put(value,'report');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+async function storage(mode,value,key='report'){const db=await DB;return new Promise((resolve,reject)=>{const tx=db.transaction('data',mode==='read'?'readonly':'readwrite');const req=mode==='read'?tx.objectStore('data').get(key):tx.objectStore('data').put(value,key);tx.oncomplete=()=>resolve(req.result);tx.onabort=()=>reject(tx.error||Error('Giao dịch bị hủy'));req.onerror=()=>reject(req.error)})}
 // Auto-date follows the device's local calendar day unless the user selects a date manually.
 let manualReportDate=false;
 let lastAutomaticDate=todayLocal();
@@ -327,7 +327,7 @@ async function finishAndGoHome(){
 }
 async function exportExcel(){const btn=$('export');btn.disabled=true;btn.textContent='Đang tạo Excel...';try{await saving;if(!validateShiftInfo())return;if(!validatePhotos())return;if(typeof JSZip==='undefined')throw Error('Thiếu thư viện jszip.min.js. Hãy giải nén đầy đủ ZIP.');if(!window.MOD_TEMPLATE_BASE64)throw Error('Thiếu template-data.js. Hãy giải nén đầy đủ ZIP.');const zip=await JSZip.loadAsync(window.MOD_TEMPLATE_BASE64,{base64:true});const path='xl/worksheets/sheet1.xml';const sd=parseXml(await zip.file(path).async('string'));
 if(state.date){const dt=new Date(state.date+'T00:00:00Z');cell(sd,'E4',Math.round((dt.getTime()-Date.UTC(1899,11,30))/86400000),'n')}
-for(const [k,c] of [['occupied','B7'],['arrivals','C7'],['departures','D7'],['ooo','E7']])if(state[k]!==''&&Number.isFinite(+state[k]))cell(sd,c,+state[k],'n');if(state.reported)cell(sd,'A42',state.reported);cell(sd,'A43',state.department||'FM');
+for(const [k,c] of [['occupied','B7'],['arrivals','C7'],['departures','D7'],['ooo','E7']])if(state[k]!==''&&Number.isFinite(+state[k]))cell(sd,c,+state[k],'n');cell(sd,'A42',state.reported||'');cell(sd,'A43',state.department||'');
 // Fill existing VIP and guest experience cells; leave original template untouched.
 for(const [k,c] of [['vipRoom','A11'],['vipMovement','B11'],['vipName','C11'],['vipReason','D11'],['vipEngagement','E11'],['guestRoom','A15'],['guestName','B15'],['guestIssue','C15'],['guestFollowup','D15'],['guestResult','E15']])if(String(state[k]??'').trim())cell(sd,c,state[k]);
 // Keep the original formula and write its cached result for Excel viewers.
@@ -375,20 +375,79 @@ const data=composePhotos(imgs);idx++;const name='mod_photo_'+idx+'.jpg';zip.file
  showResult(true,'Đã bắt đầu tải '+filename+'. Trình duyệt không thể xác nhận file đã lưu. Hãy kiểm tra Downloads trước khi tạo ca mới.','Đã kiểm tra file, về trang chủ',finishAndGoHome);
 }
 }catch(e){console.error(e);setStatus('Lỗi xuất Excel: '+e.message,true);showResult(false,'Không lưu được báo cáo: '+e.message+'\nDữ liệu và ảnh vẫn được giữ nguyên.','Lưu lại',()=>{hideResult();exportExcel()})}finally{updateProgress()}}
-(async()=>{try{let old=await storage('read');if(old){const migrated=migrateAreaCommentDefaults(old);state={...state,...old};state.areas=defs.map(a=>({...a,...(old.areas||[]).find(x=>x.row===a.row)}));if(migrated)await persist()}}catch(e){setStatus('Trình duyệt không hỗ trợ lưu nháp: '+e.message,true)}// Existing drafts used to pin yesterday's date. Migrate them to automatic date mode.
+(async()=>{try{let old=await storage('read');if(old){if(!Object.hasOwn(old,'department'))old.department=reporterDepartments.get(old.reported)||'';const migrated=migrateAreaCommentDefaults(old);state={...state,...old};state.areas=defs.map(a=>({...a,...(old.areas||[]).find(x=>x.row===a.row)}));if(migrated)await persist()}}catch(e){setStatus('Trình duyệt không hỗ trợ lưu nháp: '+e.message,true)}// Existing drafts used to pin yesterday's date. Migrate them to automatic date mode.
 manualReportDate=state.manualReportDate===true;
 if(!manualReportDate){state.date=todayLocal();lastAutomaticDate=state.date;}
 else if(!state.date){state.date=todayLocal();manualReportDate=false;}
-for (const name of reporterDepartments.keys()) $('reported').add(new Option(name, name));
-if (state.reported === 'Lò Mùi Nãy') state.reported = 'Lò Mùi Nảy';
-if (state.reported && !reporterDepartments.has(state.reported)) {
-  const legacy = new Option(state.reported, state.reported);
-  legacy.hidden = true;
-  $('reported').add(legacy);
-} else {
-  state.department = reporterDepartments.get(state.reported) || '';
+let staff = Array.from(reporterDepartments, ([name, department]) => ({name, department}));
+try {
+ const saved = await storage('read', undefined, 'staff');
+ if (saved) staff = saved;
+} catch(e) { setStatus('Không đọc được danh sách nhân viên: '+e.message,true); }
+function slotForReport() {
+ if (Number.isInteger(state.staffSlot) && staff[state.staffSlot]) return state.staffSlot;
+ return staff.findIndex(person => person.name === state.reported);
 }
-fields.forEach(k=>{$(k).value=state[k];$(k).addEventListener('input',e=>{state[k]=e.target.value;if(k==='reported'){$('department').value=state.department=reporterDepartments.get(state.reported)||'';}if(k==='date'){manualReportDate=true;state.manualReportDate=true;}e.target.classList.remove('missing-value');e.target.removeAttribute('aria-invalid');persist()})});render();
+function refreshReporters() {
+ const select = $('reported');
+ select.length = 1;
+ staff.forEach((person,i) => select.add(new Option(person.name,String(i))));
+ const slot = slotForReport(), person = staff[slot];
+ if (!state.reported) select.value = '';
+ else if (person && person.name === state.reported && person.department === state.department) select.value = String(slot);
+ else {
+  select.add(new Option(state.reported,'draft'));
+  select.lastElementChild.hidden = true;
+  select.value = 'draft';
+ }
+ $('department').value = state.department || '';
+}
+function fillStaffForm() {
+ const person = staff[Number($('staffSlot').value)];
+ $('staffName').value = person.name;
+ $('staffDept').value = person.department;
+ $('staffError').textContent = '';
+}
+$('editReporter').onclick = () => {
+ const select = $('staffSlot');
+ select.length = 0;
+ staff.forEach((person,i) => select.add(new Option(person.name+' — '+person.department,String(i))));
+ select.value = String(Math.max(0,slotForReport()));
+ fillStaffForm();
+ $('staffDialog').showModal();
+};
+$('staffSlot').onchange = fillStaffForm;
+$('cancelStaff').onclick = () => $('staffDialog').close();
+$('staffForm').onsubmit = async event => {
+ event.preventDefault();
+ const slot = Number($('staffSlot').value);
+ const name = $('staffName').value.trim(), department = $('staffDept').value.trim();
+ if (!name || !department) { $('staffError').textContent='Nhập đủ họ tên và bộ phận.'; return; }
+ const active = slotForReport() === slot;
+ const next = staff.slice();
+ next[slot] = {name, department};
+ const submit = event.currentTarget.querySelector('[type=submit]');
+ submit.disabled = true;
+ try {
+  await saving;
+  const db = await DB;
+  await new Promise((resolve,reject) => {
+   const tx = db.transaction('data','readwrite');
+   tx.oncomplete = resolve;
+   tx.onabort = () => reject(tx.error || Error('Giao dịch bị hủy'));
+   const data = tx.objectStore('data');
+   data.put(next,'staff');
+   if(active) data.put({...state,staffSlot:slot,reported:name,department},'report');
+  });
+  staff = next;
+  if(active) Object.assign(state,{staffSlot:slot,reported:name,department});
+  refreshReporters();
+  $('staffDialog').close();
+ } catch(e) { $('staffError').textContent='Không lưu được: '+e.message; }
+ finally { submit.disabled = false; }
+};
+refreshReporters();
+fields.forEach(k=>{if(k!=='reported')$(k).value=state[k];$(k).addEventListener('input',e=>{if(k==='reported'){const slot=e.target.value===''?-1:Number(e.target.value);state.staffSlot=slot;state.reported=staff[slot]?.name||'';$('department').value=state.department=staff[slot]?.department||'';}else state[k]=e.target.value;if(k==='date'){manualReportDate=true;state.manualReportDate=true;}e.target.classList.remove('missing-value');e.target.removeAttribute('aria-invalid');persist()})});render();
  // The result may arrive before or after draft restoration when Android recreates this screen.
  let recoveringCamera=false;
  window.recoverReportCamera=async()=>{
