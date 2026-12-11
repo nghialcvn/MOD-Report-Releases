@@ -193,21 +193,11 @@ function drawReportStamp(ctx, logo, areaName, date) {
  const scale = Math.min(width*.35/(box+8),height*.24/(stampHeight+6));
  ctx.translate(width-(box+5)*scale,height-(stampHeight+5)*scale);
  ctx.scale(scale,scale);
- if (gallery) {
-  ctx.fillStyle='#000000';
-  ctx.beginPath();
-  if(ctx.roundRect) ctx.roundRect(0,0,box,80,6); else ctx.rect(0,0,box,80);
-  ctx.fill();
-  ctx.strokeStyle='#FFD400';
-  ctx.lineWidth=1.5;
-  ctx.stroke();
- } else {
-  ctx.fillStyle='#383838';
-  ctx.fillRect(0,0,box,stampHeight);
-  ctx.fillStyle='#D9A500';
-  ctx.fillRect(0,0,box,4);
-  ctx.fillRect(0,stampHeight-4,box,4);
- }
+ ctx.fillStyle='#383838';
+ ctx.fillRect(0,0,box,stampHeight);
+ ctx.fillStyle='#D9A500';
+ ctx.fillRect(0,0,box,4);
+ ctx.fillRect(0,stampHeight-4,box,4);
  if (logo) ctx.drawImage(logo,right-companyWidth-31,5,24,24*logo.naturalHeight/logo.naturalWidth);
  ctx.fillStyle='white';
  ctx.shadowColor='rgba(0,0,0,.6)';ctx.shadowBlur=scale;
