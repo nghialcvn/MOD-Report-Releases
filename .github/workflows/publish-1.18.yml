@@ -1,0 +1,18 @@
+name: Publish verified MOD Report 1.18
+on:
+  push:
+    branches: [publish/android-1.18]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and publish signed APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo '8b617a8951628c4daa0d4ed335ae48e86f5b8755b7a85942c090fe12cea8a453  MOD-Report-1.18.apk' | sha256sum --check
+          gh release create v1.18 MOD-Report-1.18.apk --target 907d564260b363174103428f676456d791c48563 --title 'MOD Report 1.18' --notes 'Tem ảnh nền xám đậm, góc vuông và hai dải vàng. Ảnh chụp hiển thị giờ và ngày, ảnh thư viện hiển thị nguồn ảnh.'
