@@ -171,7 +171,7 @@ async function shrink(file, areaName, capturedAt = new Date()) {
 function drawReportStamp(ctx, logo, areaName, date) {
  const company = 'Tru by Hilton Lao Cai';
  const pad = n => String(n).padStart(2,'0');
- const time = date === null ? "Ảnh chèn từ thư viện" : pad(date.getDate())+'/'+pad(date.getMonth()+1)+'/'+date.getFullYear()+' '+pad(date.getHours())+':'+pad(date.getMinutes())+':'+pad(date.getSeconds());
+ const time = date === null ? "Ảnh chèn từ thư viện" : pad(date.getHours())+':'+pad(date.getMinutes())+'  '+pad(date.getDate())+'/'+pad(date.getMonth()+1)+'/'+date.getFullYear();
  const {width,height} = ctx.canvas;
  ctx.save();
  // Work in scaled units so the stamp has the same proportions on portrait and landscape photos.
