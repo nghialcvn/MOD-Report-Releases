@@ -3,7 +3,7 @@
   const dialog = byId('changesDialog');
   const registration = navigator.serviceWorker?.register('./sw.js').catch(() => null);
   const bridge = {
-    getInstalledVersion: () => '1.4 PWA',
+    getInstalledVersion: () => '1.5 PWA',
     async checkUpdate(id) {
       try {
         const reg = await registration;
@@ -21,7 +21,7 @@
     openUpdate: () => dialog.close()
   };
   const version = bridge.getInstalledVersion();
-  const currentNotes = 'Tải báo cáo Excel đúng định dạng .xlsx.';
+  const currentNotes = 'Theo dõi tiến độ, tìm khu vực thiếu ảnh, tiếp tục ca và giữ ngày qua 0h. Xem trước, cảnh báo ảnh trùng, lưu lịch sử 7 hoặc 30 ngày và chia sẻ Excel. Chỉ tải về máy khi chọn trong Lịch sử. Khung Excel 4:3, tự cắt ảnh chụp dọc và vuông, giữ nguyên ảnh ngang và ảnh chèn.';
   const title = byId('changesTitle');
   const body = byId('changesList');
   const actions = byId('versionActions');
