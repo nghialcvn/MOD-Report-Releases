@@ -1,0 +1,21 @@
+name: Publish verified MOD Report 1.22
+on:
+  push:
+    branches: [publish/android-1.22]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and publish signed APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo '86a49c46656b023156901aa41392e3b7d4f058c9f5e70dfbf5dd383aa4a1221f  MOD-Report-1.22.apk' | sha256sum --check
+          printf '%s\n' '- Sửa lỗi mở bảng chia sẻ sau khi hoàn thành báo cáo.' '- Sửa lỗi gửi lại file Excel từ Lịch sử.' > changes.md
+          gh release create v1.22 MOD-Report-1.22.apk --target f9e8107f3c0bad865c7f300c8ae744939e4b8476 --title 'MOD Report 1.22' --notes-file changes.md
+          curl -fsSL --retry 4 --retry-all-errors https://github.com/nghialcvn/MOD-Report-Releases/releases/download/v1.22/MOD-Report-1.22.apk -o /tmp/check.apk
+          cmp MOD-Report-1.22.apk /tmp/check.apk
