@@ -1,0 +1,21 @@
+name: Publish verified MOD Report 1.21
+on:
+  push:
+    branches: [publish/android-1.21]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and publish signed APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo 'b6adf429088412f265c32e4487d90976426c5b4209808deacec5263dec4be8cd  MOD-Report-1.21.apk' | sha256sum --check
+          printf '%s\n' '- Hoàn tác xóa ảnh trong 5 giây.' '- Chụp lại để thay thế ảnh cũ.' '- Xem trước ảnh của 18 khu vực.' '- Chỉnh sửa bản sao từ lịch sử.' '- Tách từng thay đổi thành dòng riêng.' > changes.md
+          gh release create v1.21 MOD-Report-1.21.apk --target bbd75702397473f676fa0cd6ae8c0e6c5238bd28 --title 'MOD Report 1.21' --notes-file changes.md
+          curl -fsSL --retry 4 --retry-all-errors https://github.com/nghialcvn/MOD-Report-Releases/releases/download/v1.21/MOD-Report-1.21.apk -o /tmp/check.apk
+          cmp MOD-Report-1.21.apk /tmp/check.apk
