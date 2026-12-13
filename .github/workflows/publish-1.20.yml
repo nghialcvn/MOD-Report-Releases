@@ -1,0 +1,20 @@
+name: Publish verified MOD Report 1.20
+on:
+  push:
+    branches: [publish/android-1.20]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and publish signed APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo '90f8bf7d2d01990f27c26d27b057dadef68e44d140271a34b8d30e1e888da8da  MOD-Report-1.20.apk' | sha256sum --check
+          gh release create v1.20 MOD-Report-1.20.apk --target 5de0ec8267457479e818efd9ae17ef5eb825167b --title 'MOD Report 1.20' --notes 'Ưu tiên mở camera sau khi bấm Chụp ảnh. Vẫn có thể đổi camera thủ công.'
+          curl -fsSL --retry 4 --retry-all-errors https://github.com/nghialcvn/MOD-Report-Releases/releases/download/v1.20/MOD-Report-1.20.apk -o /tmp/check.apk
+          cmp MOD-Report-1.20.apk /tmp/check.apk
