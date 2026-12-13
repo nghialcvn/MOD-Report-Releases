@@ -1,4 +1,4 @@
-const cacheName = 'mod-report-pwa-7';
+const cacheName = 'mod-report-pwa-8';
 const files = ['./', './index.html', './version.js', './reports.js', './install-hint.js', './manifest.webmanifest', './mod-logo.png', './icon-512.png', './tru-logo.png', './jszip.min.js', './template-data.js'];
 self.addEventListener('install', event => event.waitUntil((async () => {
   const cache = await caches.open(cacheName);

@@ -3,7 +3,7 @@
   const dialog = byId('changesDialog');
   const registration = navigator.serviceWorker?.register('./sw.js').catch(() => null);
   const bridge = {
-    getInstalledVersion: () => '1.5 PWA',
+    getInstalledVersion: () => '1.6 PWA',
     async checkUpdate(id) {
       try {
         const reg = await registration;
@@ -21,7 +21,7 @@
     openUpdate: () => dialog.close()
   };
   const version = bridge.getInstalledVersion();
-  const currentNotes = 'Theo dõi tiến độ, tìm khu vực thiếu ảnh, tiếp tục ca và giữ ngày qua 0h. Xem trước, cảnh báo ảnh trùng, lưu lịch sử 7 hoặc 30 ngày và chia sẻ Excel. Chỉ tải về máy khi chọn trong Lịch sử. Khung Excel 4:3, tự cắt ảnh chụp dọc và vuông, giữ nguyên ảnh ngang và ảnh chèn.';
+  const currentNotes = "Hoàn tác xóa ảnh trong 5 giây.\nChụp lại để thay thế ảnh cũ.\nXem trước ảnh của 18 khu vực.\nChỉnh sửa bản sao từ lịch sử.\nTách từng thay đổi thành dòng riêng.";
   const title = byId('changesTitle');
   const body = byId('changesList');
   const actions = byId('versionActions');
@@ -39,6 +39,10 @@
     element.textContent = text;
     parent.append(element);
     return element;
+  }
+  function changes(text) {
+    const list=add(body,'ul','');
+    for(const line of text.split(/\r?\n/).filter(Boolean))add(list,'li',line.replace(/^[•-]\s*/,''));
   }
   function button(parent, label, action, primary = false) {
     const element = add(parent, 'button', label);
@@ -60,7 +64,7 @@
     add(body, 'p', 'Phiên bản đang dùng: ' + version);
     button(body, 'Kiểm tra cập nhật', () => check(true), true);
     add(body, 'h3', 'Có gì mới');
-    add(body, 'p', currentNotes);
+    changes(currentNotes);
     button(actions, 'Đóng', () => dialog.close());
   }
   function check(manual) {
@@ -75,7 +79,7 @@
       if (result.status === 'available') {
         reset('Có bản cập nhật mới');
         branded(body, result.version);
-        add(body, 'p', result.notes);
+        changes(result.notes);
         button(actions, 'Để sau', () => dialog.close());
         button(actions, 'Đã hiểu', () => bridge.openUpdate());
       } else {

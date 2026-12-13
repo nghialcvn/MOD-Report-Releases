@@ -14,7 +14,7 @@ async function stampPhoto(img,name,when,pos){
  const ctx=c.getContext('2d');ctx.drawImage(img,0,crop?Math.round((h-sh)*pos):0,sw,sh,0,0,c.width,c.height);
  drawReportStamp(ctx,await reportLogo,name,when);return c.toDataURL('image/jpeg',.88)
 }
-async function appendImage(file,i,when){
+async function appendImage(file,i,when,slot){
  const a=state.areas[i];
  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');
  const match=state.areas.find(x=>x!==a&&x.sources?.some(s=>s?.hash===hash));
@@ -27,7 +27,15 @@ async function appendImage(file,i,when){
  }
  const info={hash},photo=await shrink(file,a.name,when,info);
  a.sources||=[];a.photoTimes||=[];
- const j=a.photos.length;a.sources[j]=info;a.photoTimes[j]=when?.toISOString()||null;a.photos.push(photo);return true
+ const j=slot??a.photos.length;
+ if(state.areas[i]!==a||j>=6)throw Error('Không thể thêm ảnh vào khu vực này.');
+ const prev=[a.photos[j],a.sources[j],a.photoTimes[j]];
+ a.sources[j]=info;a.photoTimes[j]=when?.toISOString()||null;a.photos[j]=photo;
+ if(slot!=null&&!await persist()){
+  [a.photos[j],a.sources[j],a.photoTimes[j]]=prev;
+  throw Error('Không đủ dung lượng để lưu ảnh mới.')
+ }
+ return true
 }
 function editCrop(i,j){
  const a=state.areas[i],s=a.sources[j],img=$('cropSource'),range=$('offsetY'),guide=$('cropGuide');
@@ -40,11 +48,11 @@ function editCrop(i,j){
  box.onpointermove=e=>{if(box.hasPointerCapture(e.pointerId)){range.value=initial+100*(e.clientY-start)/Math.max(1,img.height-guide.offsetHeight);move()}};
  editor.onclose=()=>URL.revokeObjectURL(url);
  async function apply(pos){
-  try{await img.decode();const updated=await stampPhoto(img,a.name,new Date(a.photoTimes[j]),pos);s.pos=pos;a.photos[j]=updated;render(i);editor.close();if(!await persist())alert('Chưa lưu được khung ảnh. Hãy kiểm tra dung lượng máy.')}catch(e){alert(e.message)}
+  try{await img.decode();const updated=await stampPhoto(img,a.name,new Date(a.photoTimes[j]),pos);s.pos=pos;a.photos[j]=updated;render(i);editor.close();if(photoViewer.open)showShot(i,j);if(review.open)fillGrid();if(!await persist())alert('Chưa lưu được khung ảnh. Hãy kiểm tra dung lượng máy.')}catch(e){alert(e.message)}
  }
  $('applyCrop').onclick=()=>apply(+range.value/100);$('useOriginal').onclick=()=>apply(null);editor.showModal()
 }
-const review=panel('review','Xem trước báo cáo','<div class="scroll" id="summary"></div><button class="go" id="sendNow">Hoàn thành và gửi báo cáo</button>');
+const review=panel('review','Xem trước báo cáo','<div class="scroll" id="summary"></div><button class="go" id="sendNow">Xuất file và gửi báo cáo</button>');
 const archive=panel('archive','Lịch sử báo cáo','<div class="line">Giữ lịch sử <select id="days" style="width:auto"><option value="7">7 ngày</option><option value="30">30 ngày</option></select></div><small>Hết hạn sẽ tự xóa lịch sử khi mở app. File đã tải vẫn được giữ.</small><div class="scroll" id="records"></div>');
 const view=panel('view','Báo cáo đã lưu','<div class="scroll" id="past"></div><div class="line"><button id="exportAgain">Tải về máy</button><button class="go" id="sendAgain">Chia sẻ</button></div>');
 function summary(s,live){
@@ -55,7 +63,7 @@ function summary(s,live){
 function preview(){
  if(savingCameraPhoto||busy)return;
  if(!state.reported||!validateShiftInfo()){showPage(1);return}
- $('summary').innerHTML=summary(state,true);$('fixInfo').onclick=()=>{review.close();showPage(1)};
+ clearUndo();$('summary').innerHTML=summary(state,true);$('summary').querySelector('.stat').insertAdjacentHTML('afterend','<h3>Xem trước ảnh</h3><div id="photoGrid"></div>');fillGrid();$('fixInfo').onclick=()=>{review.close();showPage(1)};
  for(const b of review.querySelectorAll('[data-note],[data-area]'))b.onclick=()=>{review.close();const i=Number(b.dataset.note??b.dataset.area);jumpArea(i);if(b.hasAttribute('data-note'))$('areas').children[i].querySelector('[data-field=note]').focus({preventScroll:true})};
  review.showModal();$('summary').scrollTop=0
 }
@@ -73,7 +81,7 @@ async function cleanup(){
 cleanup().catch(()=>setStatus('Không mở được lịch sử.',true));
 async function remember(blob,name){
  const at=Date.now(),record={at,name,date:state.date,reported:state.reported,department:state.department,areas:state.areas.map(a=>({name:a.name,first:a.first,second:a.second,note:a.note,photos:{length:a.photos.length}}))};
- await hist((m,f)=>{m.put(record,at);f.put(blob,at)})
+ await hist((m,f)=>{m.put(record,at);const {paused,editingCopy,...draft}=state;f.put({blob,draft},at)})
 }
 async function listReports(){
  const root=$('records');root.textContent='Đang mở…';
@@ -88,8 +96,16 @@ for(const id of ['versionInfoLink','versionLink']){
  const b=document.createElement('button');b.className='version-link';b.textContent='↶ Lịch sử';b.onclick=()=>{archive.showModal();listReports()};$(id).after(b)
 }
 async function openPast(r){
- const blob=await hist((m,f)=>f.get(r.at));if(!blob)throw Error('Báo cáo đã hết hạn.');
+ const saved=await hist((m,f)=>f.get(r.at)),blob=saved?.blob||saved;if(!blob)throw Error('Báo cáo đã hết hạn.');
  const root=$('past');root.innerHTML=summary(r,false);const urls=[];
+ const tools=document.createElement('div');
+ tools.innerHTML='<div class="pastStrip"></div><button class="go" id="editCopy" style="width:100%">✎ Chỉnh sửa báo cáo</button><p style="font-size:14px;margin:8px 0">Tạo bản sao để chỉnh sửa. Báo cáo gốc vẫn được giữ lại.</p>';
+ if(!saved.draft)tools.lastChild.append(' Báo cáo cũ giữ ảnh ghép theo từng khu vực.');
+ root.querySelector('.stat').after(tools);
+ $('editCopy').onclick=()=>editReport(r,blob,saved.draft).catch(e=>alert('Không thể tạo bản sao. '+e.message));
+ if(saved.draft)for(const a of saved.draft.areas.filter(a=>a.photos.length).slice(0,3)){
+  const img=new Image();img.src=a.photos[0];img.alt=a.name;tools.firstChild.append(img)
+ }
  const detail=root.querySelector('details');detail.ontoggle=async()=>{if(!detail.open||urls.length)return;
  const zip=await JSZip.loadAsync(blob);
  for(let i=0;i<r.areas.length;i++){const entry=zip.file('xl/media/mod_photo_'+(i+1)+'.jpg');if(!entry)continue;const bytes=await entry.async('uint8array');if(!view.open||!root.contains(detail))return;
@@ -132,4 +148,123 @@ async function completeReport(blob,name){
   finally{retry.disabled=home.disabled=false}
  };
  await retry.onclick()
+}
+
+// Keep the image, original crop and timestamp together during undo and retakes.
+const undoBar=document.createElement('div');
+undoBar.id='undoBar';undoBar.hidden=true;undoBar.setAttribute('role','status');
+undoBar.innerHTML='Đã xóa 1 ảnh <span id="seconds"></span><button id="undoDelete">Hoàn tác</button>';
+document.body.append(undoBar);
+let undoTimer;
+function clearUndo(){
+ clearInterval(undoTimer);undoBar.hidden=true;$('undoDelete').onclick=null
+}
+function deletePhoto(i,j){
+ if(savingCameraPhoto||busy)return;
+ clearUndo();
+ const area=state.areas[i],until=Date.now()+5000;
+ const removed=['photos','photoTimes','sources'].map(key=>[key,area[key]?.splice(j,1)[0]]);
+ persist();render(i);
+ undoBar.hidden=false;
+ function tick(){
+  const left=Math.ceil((until-Date.now())/1000);
+  if(left<=0||area!==state.areas[i])return clearUndo();
+  $('seconds').textContent=left
+ }
+ tick();undoTimer=setInterval(tick,100);
+ $('undoDelete').onclick=()=>{
+  clearUndo();
+  if(Date.now()>=until||area!==state.areas[i])return;
+  for(const [key,value] of removed)if(area[key])area[key].splice(j,0,value);
+  render(i);persist()
+ }
+}
+const strip=document.createElement('div');strip.id='film';
+strip.innerHTML='<div id="mini"></div><button id="retake">↻ Chụp lại để thay thế</button><input type="file" id="replacement" accept="image/*" capture="environment" hidden><small>Ảnh cũ được giữ đến khi chụp thành công.</small>';
+photoViewer.querySelector('footer').before(strip);
+let selection;
+function showShot(i,j){
+ const a=state.areas[i];selection={i,j};
+ const edit=$('editFrame');edit.hidden=!a.sources?.[j]?.original;edit.onclick=()=>editCrop(i,j);
+ const label=a.name+' · Ảnh '+(j+1)+'/'+a.photos.length;
+ if(!photoViewer.open)openReportPhoto(a.photos[j],label);
+ else{photoViewer.querySelector('img').src=a.photos[j];$('photoCaption').textContent=label}
+ const mini=$('mini');mini.replaceChildren();
+ a.photos.forEach((src,k)=>{
+  const b=document.createElement('button'),img=new Image();
+  img.src=src;img.alt='Ảnh '+(k+1);b.append(img);b.setAttribute('aria-pressed',String(k===j));
+  b.onclick=()=>showShot(i,k);mini.append(b)
+ });
+ mini.hidden=a.photos.length<2;
+}
+photoViewer.addEventListener('close',()=>{$('mini').replaceChildren();selection=null});
+$('retake').onclick=()=>{
+ if(savingCameraPhoto||busy||!selection)return;
+ const {i,j}=selection;
+ clearUndo();
+ window.MODAndroid?.setCaptureArea?.(i);
+ localStorage.setItem('modRetake',JSON.stringify({i,j,at:Date.now(),hash:state.areas[i].sources?.[j]?.hash}));
+ $('replacement').click()
+};
+function replacementSlot(i){
+ const item=JSON.parse(localStorage.getItem('modRetake')||'null');
+ if(item?.i===i&&Date.now()-item.at<3600000&&state.areas[i].photos[item.j]&&item.hash===state.areas[i].sources?.[item.j]?.hash)return item.j
+}
+$('replacement').oncancel=()=>localStorage.removeItem('modRetake');
+$('replacement').onchange=async e=>{
+ const input=e.target,file=input.files[0];if(!file||!selection)return;
+ const {i,j}=selection;
+ savingCameraPhoto=true;strip.inert=true;
+ try{
+  const ok=await appendImage(file,i,new Date(file.lastModified||Date.now()),j);
+  if(ok){render(i);if(photoViewer.open)showShot(i,j);if(review.open)fillGrid()}
+  window.MODAndroid?.releaseCameraTemp?.()
+ }catch(err){window.MODAndroid?.releaseCameraTemp?.();alert('Chưa thay ảnh. '+err.message)}
+ finally{localStorage.removeItem('modRetake');input.value='';strip.inert=false;savingCameraPhoto=false}
+};
+function fillGrid(){
+ const grid=$('photoGrid');grid.replaceChildren();
+ state.areas.forEach((area,i)=>{
+  const b=document.createElement('button'),cover=new Image(),badge=document.createElement('span');
+  cover.src=area.photos[0];cover.alt='';cover.loading='lazy';
+  badge.textContent=area.photos.length+' ảnh';
+  b.append(cover,badge,area.name);b.onclick=()=>showShot(i,0);grid.append(b)
+ })
+}
+
+// Pre-1.21 archives contain one flattened Excel picture per area.
+async function readLegacy(r,blob){
+ const next=freshReport(),zip=await JSZip.loadAsync(blob);
+ Object.assign(next,{date:r.date,reported:r.reported,department:r.department});
+ const sheet=parseXml(await zip.file('xl/worksheets/sheet1.xml').async('string'));
+ const refs=['B7','E7','C7','D7','A11','B11','C11','D11','E11','A15','B15','C15','D15','E15'];
+ refs.forEach((ref,i)=>{
+  const c=sheet.querySelector('c[r="'+ref+'"]');
+  next[fields[i+3]]=c?.getAttribute('t')==='inlineStr'?c.textContent:i<4?c?.querySelector('v')?.textContent||'':''
+ });
+ for(const [i,a] of next.areas.entries()){
+  const {first,second,note}=r.areas[i];
+  const src='data:image/jpeg;base64,'+await zip.file('xl/media/mod_photo_'+(i+1)+'.jpg').async('base64');
+  Object.assign(a,{first,second,note,photos:[src],sources:[{flattened:true}]})
+ }
+ return next
+}
+async function editReport(r,blob,draft){
+ if(savingCameraPhoto||busy)return;
+ if(state.editingCopy){alert('Hãy hoàn thành hoặc hủy bản sao đang sửa trước.');return}
+ const active=state.started||fields.some(k=>k!=='date'&&state[k])||state.manualReportDate;
+ if(active&&!confirm('Tạm giữ ca đang làm? Ca này sẽ được khôi phục khi hoàn thành hoặc hủy bản sao.'))return;
+ busy=true;view.inert=true;
+ try{
+  const next=draft||await readLegacy(r,blob);
+  await saving;
+  Object.assign(next,{editingCopy:true,started:true,manualReportDate:true,savedAt:Date.now()});
+  if(active)next.paused=state;
+  await storage('write',next);
+  clearUndo();clearTarget();state=next;manualReportDate=true;lockDate();
+  if(![...$('reported').options].some(o=>o.value===state.reported))$('reported').add(new Option(state.reported,state.reported));
+  fields.forEach(k=>$(k).value=state[k]??'');
+  render();view.close();archive.close();showPage(1);
+  setStatus('Đang sửa bản sao. Báo cáo gốc vẫn nằm trong Lịch sử.')
+ }finally{view.inert=false;busy=false}
 }
