@@ -1,0 +1,170 @@
+name: Safe release retention
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-retention.yml']
+  schedule:
+    - cron: '37 2 * * *'
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: Apply cleanup (false is a dry-run)
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: safe-release-retention
+  cancel-in-progress: false
+jobs:
+  retain:
+    if: github.repository == 'nghialcvn/MOD-Report-Releases' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Retain two stable releases and protected dependencies
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APPLY: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.apply) }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          CFG={"repo":"nghialcvn/MOD-Report-Releases","kind":"mod-public","pattern":"v[0-9]+\\.[0-9]+(?:\\.[0-9]+)?","protect":[],"package":"com.mod.offline","minute":37}
+          REPO=CFG["repo"]
+          import base64, datetime as dt, hashlib, json, os, pathlib, re, subprocess, tempfile, urllib.request
+          
+          def gh(*args):
+              return subprocess.check_output(["gh", *args], text=True)
+          def api(path):
+              return json.loads(gh("api", path))
+          def releases():
+              pages=json.loads(gh("api","--paginate","--slurp",f"repos/{REPO}/releases?per_page=100"))
+              return [r for page in pages for r in page]
+          def public_json(url):
+              request=urllib.request.Request(url,headers={"User-Agent":"release-retention-verifier","Accept":"application/vnd.github+json"})
+              with urllib.request.urlopen(request,timeout=30) as response:
+                  return json.load(response)
+          def timestamp(s):
+              return dt.datetime.fromisoformat(s.replace("Z","+00:00"))
+          def plan(items, latest):
+              assert len({r["id"] for r in items})==len(items), "duplicate release ID"
+              stable=[r for r in items if not r["draft"] and not r["prerelease"]]
+              assert all(re.fullmatch(CFG["pattern"],r["tag_name"]) and r.get("published_at") for r in stable), "unknown stable release format"
+              stable.sort(key=lambda r:(timestamp(r["published_at"]),r["id"]),reverse=True)
+              assert stable and stable[0]["id"]==latest["id"], "latest release differs from newest published stable release"
+              keep=stable[:2]
+              candidates=[r for r in stable[2:] if r["tag_name"] not in CFG["protect"]]
+              if any(r["draft"] for r in items): candidates=[]
+              assert len(candidates)<=5, "bulk cleanup requires separate review"
+              return keep,candidates
+          def required(r):
+              version=r["tag_name"][1:]
+              kind=CFG["kind"]
+              if kind=="anti": return [f"Antigravity-VI-{version}.apk"]
+              if kind=="id": return [f"id-vault-v{version}.apk"]
+              if kind=="speak": return [f"Speakivra-v{version}-release.apk","speakivra-update.json"]
+              if kind.startswith("mod-"): return [f"MOD-Report-{version}.apk"]
+              if kind=="wreward":
+                  z=f"WReward-{version}-win64.zip"; m=f"WReward-{version}-files.json"
+                  return [z,z+".sha256",m,m+".sha256"]
+              raise AssertionError("unknown project")
+          def assets(r):
+              names=required(r)
+              result={}
+              for name in names:
+                  matches=[a for a in r["assets"] if a["name"]==name]
+                  assert len(matches)==1, f"{r['tag_name']}: missing/duplicate {name}"
+                  a=matches[0]
+                  assert a["state"]=="uploaded" and 0<a["size"]<=400*1024**2 and re.fullmatch(r"sha256:[a-f0-9]{64}",a.get("digest") or ""), "invalid asset receipt"
+                  assert a["browser_download_url"]==f"https://github.com/{REPO}/releases/download/{r['tag_name']}/{name}", "unexpected asset URL"
+                  result[name]=a
+              return result
+          def contents_json(path):
+              return json.loads(base64.b64decode(api(f"repos/{REPO}/contents/{path}?ref=main")["content"]))
+          def check_update_index(keep):
+              latest=keep[0]
+              if CFG["kind"]=="speak":
+                  index=contents_json("updates/latest.json"); meta=index["metadata"]
+                  assert index["release"]["tag_name"]==latest["tag_name"] and meta["applicationId"]==CFG["package"]
+                  assert meta["signingCertificateSha256"]==CFG["cert"]
+                  assert assets(latest)[meta["apkName"]]["digest"]=="sha256:"+meta["apkSha256"]
+              if CFG["kind"]=="mod-public":
+                  assert "v"+contents_json("latest.json")["version"]==latest["tag_name"]
+              if CFG["kind"]=="mod-private":
+                  public="nghialcvn/MOD-Report-Releases"
+                  p=public_json("https://api.github.com/repos/"+public+"/releases/latest")
+                  assert p["tag_name"]==latest["tag_name"],"public MOD release has not caught up"
+                  meta=public_json("https://raw.githubusercontent.com/"+public+"/main/latest.json")
+                  assert "v"+meta["version"]==latest["tag_name"]
+                  for r in keep:
+                      pub=public_json(f"https://api.github.com/repos/{public}/releases/tags/{r['tag_name']}")
+                      assert not pub["draft"] and not pub["prerelease"]
+                      for name,a in assets(r).items():
+                          b=next(x for x in pub["assets"] if x["name"]==name)
+                          assert (a["size"],a["digest"])==(b["size"],b["digest"]),"source/public APK mismatch"
+          def snapshot(items):
+              return {r["id"]:(r["tag_name"],r["draft"],r["prerelease"],r["published_at"],sorted((a["id"],a["name"],a["size"],a.get("digest")) for a in r["assets"])) for r in items}
+          def verify_downloads(keep):
+              certs=[]
+              with tempfile.TemporaryDirectory() as tmp:
+                  root=pathlib.Path(tmp)
+                  for r in keep:
+                      target=root/r["tag_name"];target.mkdir()
+                      verified=assets(r)
+                      for name,a in verified.items():
+                          subprocess.run(["gh","release","download",r["tag_name"],"--repo",REPO,"--pattern",name,"--dir",str(target)],check=True)
+                          file=target/name
+                          assert file.is_file() and file.stat().st_size==a["size"]
+                          with open(file,"rb") as f:
+                              digest=hashlib.file_digest(f,"sha256").hexdigest()
+                          assert "sha256:"+digest==a["digest"],f"download hash mismatch: {name}"
+                          if name.endswith(".apk"):
+                              sdk=pathlib.Path(os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT") or "/usr/local/lib/android/sdk")
+                              signer=sorted(sdk.glob("build-tools/*/apksigner"))[-1]
+                              output=subprocess.check_output([str(signer),"verify","--print-certs",str(file)],text=True)
+                              hashes=re.findall(r"certificate SHA-256 digest:\s*([0-9a-f]{64})",output)
+                              assert len(set(hashes))==1,"unexpected APK signing identity"
+                              cert=hashes[0];certs.append(cert)
+                              assert not CFG.get("cert") or cert==CFG["cert"],"APK signing key mismatch"
+                              badging=subprocess.check_output([str(signer.parent/"aapt"),"dump","badging",str(file)],text=True)
+                              assert f"name='{CFG['package']}'" in badging and f"versionName='{r['tag_name'][1:]}'" in badging
+                      if CFG["kind"]=="wreward":
+                          for name in verified:
+                              if name.endswith(".sha256"):
+                                  assert (target/name).read_text().split()[0].lower()==verified[name[:-7]]["digest"].split(":")[1]
+                      if CFG["kind"]=="speak":
+                          meta=json.loads((target/"speakivra-update.json").read_text())
+                          assert meta["applicationId"]==CFG["package"] and meta["signingCertificateSha256"]==CFG["cert"]
+                          assert meta["versionName"]==r["tag_name"][1:]
+                          assert verified[meta["apkName"]]["digest"]=="sha256:"+meta["apkSha256"]
+              if CFG.get("package"): assert len(certs)==2 and len(set(certs))==1, "retained APK certificates differ"
+          def main():
+              assert os.environ["GITHUB_REPOSITORY"]==REPO and os.environ["GITHUB_REF"]=="refs/heads/main"
+              items=releases()
+              latest=api(f"repos/{REPO}/releases/latest")
+              keep,candidates=plan(items,latest)
+              print("Keep latest:",[r["tag_name"] for r in keep],"Protected:",CFG["protect"],"Eligible:",[r["tag_name"] for r in candidates])
+              for r in keep: assets(r)
+              check_update_index(keep)
+              if not candidates:
+                  print("Nothing to delete.");return
+              if os.environ.get("APPLY")!="true":
+                  print("Dry run: no releases deleted.");return
+              assert len(keep)==2
+              if dt.datetime.now(dt.timezone.utc)-timestamp(keep[0]["published_at"])<dt.timedelta(hours=24):
+                  print("Wait for 24h release grace period.");return
+              verify_downloads(keep)
+              expected=snapshot(items)
+              for r in candidates:
+                  assert snapshot(releases())==expected,"release list changed during verification"
+                  assert api(f"repos/{REPO}/releases/latest")["id"]==keep[0]["id"]
+                  check_update_index(keep)
+                  rid=r["id"]
+                  assert isinstance(rid,int) and rid>0 and rid not in {v["id"] for v in keep} and r["tag_name"] not in CFG["protect"]
+                  gh("api","--method","DELETE",f"repos/{REPO}/releases/{rid}","--silent")
+                  expected.pop(rid)
+                  print("Removed old stable release (Git tag retained):",r["tag_name"])
+              assert snapshot(releases())==expected
+          if __name__=="__main__": main()
+          PY
